@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HMI Icon Drift Regression Detector</title>
+    <style>
+        body {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-family: monospace;
+            margin: 0;
+            padding: 20px;
+        }
+        textarea, button, pre {
+            width: 100%;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>HMI Icon Drift Regression Detector</h1>
+    <textarea id="input" rows="10">
+{
+    "icon1": {"x": 10.01, "y": 20.02},
+    "icon2": {"x": 30.03, "y": 40.04}
+}
+    </textarea>
+    <button id="run">Run</button>
+    <pre id="output"></pre>
+    <script>
+        function checkAlignment(widgets) {
+            return Object.values(widgets).every(widget => Math.abs(widget['x'] % 1) < 0.01 && Math.abs(widget['y'] % 1) < 0.01);
+        }
+
+        function detectShifts(widgets, previousWidgets) {
+            const shifts = {};
+            for (const widgetId in widgets) {
+                if (widgets.hasOwnProperty(widgetId) && previousWidgets.hasOwnProperty(widgetId)) {
+                    const prevWidget = previousWidgets[widgetId];
+                    shifts[widgetId] = {'x': widgets[widgetId]['x'] - prevWidget['x'], 'y': widgets[widgetId]['y'] - prevWidget['y']};
+                }
+            }
+            return shifts;
+        }
+
+        function flagShifts(shifts) {
+            const flagged = {};
+            for (const widgetId in shifts) {
+                if (shifts.hasOwnProperty(widgetId)) {
+                    const shift = shifts[widgetId];
+                    if (Math.abs(shift['x']) > 0.1 || Math.abs(shift['y']) > 0.1) {
+                        flagged[widgetId] = shift;
+                    }
+                }
+            }
+            return flagged;
+        }
+
+        function demo() {
+            const currentWidgets = JSON.parse(document.getElementById('input').value);
+            const previousWidgets = {
+                'icon1': {'x': 10.00, 'y': 20.00},
+                'icon2': {'x': 30.00, 'y': 40.00}
+            };
+            const alignment = checkAlignment(currentWidgets);
+            const shifts = detectShifts(currentWidgets, previousWidgets);
+            const flaggedShifts = flagShifts(shifts);
+            return {
+                'alignment': alignment,
+                'shifts': shifts,
+                'flaggedShifts': flaggedShifts
+            };
+        }
+
+        document.getElementById('run').addEventListener('click', () => {
+            const result = demo();
+            document.getElementById('output').textContent = JSON.stringify(result, null, 2);
+        });
+
+        window.onload = () => {
+            const result = demo();
+            document.getElementById('output').textContent = JSON.stringify(result, null, 2);
+        };
+    </script>
+</body>
+</html>
